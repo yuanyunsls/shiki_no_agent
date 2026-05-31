@@ -32,16 +32,19 @@ client = anthropic.Anthropic(
     base_url="https://api.deepseek.com/anthropic"
 )
 
+# 【修改点 1：替换为安全的相对路径】
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 # 确保必要的文件夹存在 
-SKILLS_DIR = "skills"
-UPLOADS_DIR = r"D:\shiki no agent\uploads"
-AGENT_CODE_DIR = r"D:\shiki no agent\agent_code"
-AGENT_FILE_DIR = r"D:\shiki no agent\agent_files"
-SESSIONS_DIR = r"D:\shiki no agent\sessions" 
+SKILLS_DIR = os.path.join(BASE_DIR, "skills")
+UPLOADS_DIR = os.path.join(BASE_DIR, "uploads")
+AGENT_CODE_DIR = os.path.join(BASE_DIR, "agent_code")
+AGENT_FILE_DIR = os.path.join(BASE_DIR, "agent_files")
+SESSIONS_DIR = os.path.join(BASE_DIR, "sessions") 
 SESSIONS_FILE = os.path.join(SESSIONS_DIR, "chat_history.json")
 
 # 记忆系统四层架构目录
-MEMORY_DIR = r"D:\shiki no agent\memory"
+MEMORY_DIR = os.path.join(BASE_DIR, "memory")
 COLD_DIR = os.path.join(MEMORY_DIR, "cold")
 WARM_DIR = os.path.join(MEMORY_DIR, "warm")
 HOT_FILE = os.path.join(MEMORY_DIR, "memory.md")
@@ -567,10 +570,15 @@ with st.sidebar:
                 st.markdown(f"**{icon} {t['id']}. {t['content']}** *(执行中)*")
             else:
                 st.markdown(f"{icon} {t['id']}. {t['content']}")
+        
+        # 【修改点 2：添加手动清空按钮】
+        if st.button("🧹 清空任务面板", use_container_width=True):
+            st.session_state.todos = []
+            st.rerun()
 
     ALLOWED_TYPES = ["txt", "md", "csv", "json", "py", "html", "xml", "log", "yaml", "ini", "pdf", "docx", "xlsx", "pptx", "png", "jpg", "jpeg", "gif"]
 
-# 开启多文件上传 (附件图标会显示在输入框内)
+    # 开启多文件上传 (附件图标会显示在输入框内)
     prompt = st.chat_input("向魔法使下达指令...", accept_file="multiple", file_type=ALLOWED_TYPES)
 
     if prompt:
@@ -757,8 +765,8 @@ if user_input := st.chat_input("向魔法使下达指令..."):
                             continue 
                             
                         else:
-                            st.write("🎉 最终计划状态 - 全部办妥，状态机已重置")
-                            st.session_state.todos = [] 
+                            # 【修改点 3：只提示办妥，移除了粗暴的状态机重置代码】
+                            st.write("🎉 最终计划状态 - 全部办妥！")
                             
                     status_box.update(label="✨ 施法完成", state="complete", expanded=False)
                     break
@@ -780,7 +788,11 @@ if user_input := st.chat_input("向魔法使下达指令..."):
                 st.session_state.temp_image_path = None  
                 
             current_session["display_history"].append(msg_data)
-            current_session["api_history"] = compress_and_manage_memory(current_session["api_history"])
+            
+            # 【修改点 4：增加了加载动画，缓解记忆压缩时的“死机”感】
+            with st.spinner("⏳ 魔法使正在整理工坊记忆与更新偏好档案..."):
+                current_session["api_history"] = compress_and_manage_memory(current_session["api_history"])
+                
             current_session["updated_at"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             save_sessions(st.session_state.sessions)
             
