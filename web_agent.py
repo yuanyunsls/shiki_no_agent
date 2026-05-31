@@ -28,7 +28,7 @@ st.markdown("""
 st.title("🪄 苍崎青子大人的魔法使 Agent")
 
 client = anthropic.Anthropic(
-    api_key="sk-44b6461d667d4434aa06ea88bdb10e24", 
+    api_key=st.secrets["DEEPSEEK_API_KEY"], 
     base_url="https://api.deepseek.com/anthropic"
 )
 
